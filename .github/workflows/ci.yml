@@ -1,0 +1,57 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#                        LMS ADMIN CI PIPELINE
+# ═══════════════════════════════════════════════════════════════════════════════
+# Tự động chạy khi push hoặc PR vào main/develop
+# Steps: Install → TypeScript check → Build Vite → Docker build test
+
+name: Admin CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  build:
+    name: 🔨 Build & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: 📥 Install dependencies
+        run: npm ci
+
+      - name: 🔍 TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: 🔨 Build Vite
+        run: npm run build
+        env:
+          VITE_API_URL: http://localhost:3000/api/v1
+
+      - name: ✅ Build success
+        run: echo "Admin build passed! ✅"
+
+  docker:
+    name: 🐳 Docker Build Test
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 🐳 Build Docker image
+        run: docker build -t lms-admin:test --build-arg VITE_API_URL=http://localhost:3000/api/v1 .
+
+      - name: ✅ Docker build success
+        run: echo "Admin Docker image built successfully! ✅"
